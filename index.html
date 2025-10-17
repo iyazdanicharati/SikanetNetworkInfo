@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Info - Sikanet</title>
+    <link href="https://assets.ic-dev.ir/fonts/shabnam/shabnam.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'shabnam': ['Shabnam', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Shabnam', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .drag-region {
+            -webkit-app-region: drag;
+        }
+        .no-drag {
+            -webkit-app-region: no-drag;
+        }
+        .window-controls {
+            -webkit-app-region: no-drag;
+        }
+        .window-controls:hover {
+            transform: scale(1.1);
+        }
+        .window-controls:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-white font-shabnam">
+    <!-- Custom Window Toolbar -->
+    <div class="bg-gray-100 h-8 flex items-center justify-between px-2 select-none drag-region">
+        <div class="flex items-center space-x-2 rtl:space-x-reverse window-controls">
+            <div class="w-3 h-3 bg-red-500 rounded-full cursor-pointer hover:bg-red-600 transition-colors window-controls" id="closeBtn" title="Close"></div>
+            <div class="w-3 h-3 bg-yellow-500 rounded-full cursor-pointer hover:bg-yellow-600 transition-colors window-controls" id="minimizeBtn" title="Minimize"></div>
+            <div class="w-3 h-3 bg-green-500 rounded-full cursor-pointer hover:bg-green-600 transition-colors window-controls" id="maximizeBtn" title="Maximize"></div>
+        </div>
+        <div class="text-xs text-gray-600 font-medium">Sikanet</div>
+        <div class="w-16"></div> <!-- Spacer for centering -->
+    </div>
+
+    <div class="w-full h-screen bg-gray-100 p-3 overflow-y-auto scrollbar-hide" style="height: calc(100vh - 2rem);">
+
+        <!-- Refresh Button -->
+        <button id="refreshBtn" class="w-full bg-gray-600 hover:bg-gray-700 text-gray-100 text-sm py-2 px-3 rounded mb-4 transition-colors">
+            🔄 بروزرسانی اطلاعات
+        </button>
+
+        <!-- Network Information -->
+        <div class="space-y-3">
+            <!-- IP Information -->
+            <div class="bg-gray-200 rounded-lg p-3">
+                <h3 class="text-sm font-semibold text-gray-600 mb-2">آدرس IP</h3>
+                <div id="ipInfo" class="text-xs text-gray-300" dir="ltr">
+                    <div class="animate-pulse">در حال بارگذاری...</div>
+                </div>
+            </div>
+
+            <!-- DNS Information -->
+            <div class="bg-gray-200 rounded-lg p-3">
+                <h3 class="text-sm font-semibold text-gray-600 mb-2">اطلاعات DNS</h3>
+                <div id="dnsInfo" class="text-xs text-gray-600" dir="ltr">
+                    <div class="animate-pulse">در حال بارگذاری...</div>
+                </div>
+            </div>
+
+            <!-- Ping Test -->
+            <div class="bg-gray-200 rounded-lg p-3">
+                <h3 class="text-sm font-semibold text-gray-600 mb-2">تست Ping</h3>
+                <div class="mb-2">
+                    <input type="text" id="pingHost" placeholder="8.8.8.8" dir="ltr"
+                           class="w-full bg-gray-300 text-gray-600 text-xs px-2 py-1 rounded border border-gray-500">
+                </div>
+                <button id="pingBtn" class="w-full bg-gray-600 hover:bg-gray-700 text-white text-xs py-1 px-2 rounded transition-colors">
+                    Ping
+                </button>
+                <div id="pingResult" class="mt-2 text-xs text-gray-600" dir="ltr">
+                    <div class="animate-pulse">Input IP Address...</div>
+                </div>
+            </div>
+
+            <!-- System Information -->
+            <div class="bg-gray-200 rounded-lg p-3">
+                <h3 class="text-sm font-semibold text-gray-600 mb-2">اطلاعات سیستم</h3>
+                <div id="systemInfo" class="text-xs text-gray-600" dir="ltr">
+                    <div class="animate-pulse">در حال بارگذاری...</div>
+                </div>
+            </div>
+
+            <!-- Network Interfaces -->
+            <div class="bg-gray-200 rounded-lg p-3">
+                <h3 class="text-sm font-semibold text-gray-600 mb-2">رابط‌های شبکه</h3>
+                <div id="networkInterfaces" class="text-xs text-gray-600" dir="ltr">
+                    <div class="animate-pulse">در حال بارگذاری...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-4 text-center">
+            <p class="text-xs text-gray-400">Sikanet v1.0</p>
+            <p class="text-xs text-gray-500">توسعه یافته توسط iyazdani.ir</p>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAllData();
+            setupWindowControls();
+        });
+
+        // Custom window controls
+        function setupWindowControls() {
+            // Close button
+            document.getElementById('closeBtn').addEventListener('click', () => {
+                ipcRenderer.invoke('window-close');
+            });
+
+            // Minimize button
+            document.getElementById('minimizeBtn').addEventListener('click', () => {
+                ipcRenderer.invoke('window-minimize');
+            });
+
+            // Maximize/Restore button
+            document.getElementById('maximizeBtn').addEventListener('click', async () => {
+                await ipcRenderer.invoke('window-maximize');
+                updateMaximizeButton();
+            });
+
+            // Update maximize button icon based on window state
+            async function updateMaximizeButton() {
+                const isMaximized = await ipcRenderer.invoke('window-is-maximized');
+                const maximizeBtn = document.getElementById('maximizeBtn');
+                if (isMaximized) {
+                    maximizeBtn.style.transform = 'scale(0.8)';
+                    maximizeBtn.title = 'Restore';
+                } else {
+                    maximizeBtn.style.transform = 'scale(1)';
+                    maximizeBtn.title = 'Maximize';
+                }
+            }
+
+            // Initial check
+            updateMaximizeButton();
+        }
+
+        // Refresh button
+        document.getElementById('refreshBtn').addEventListener('click', () => {
+            loadAllData();
+        });
+
+        // Ping button
+        document.getElementById('pingBtn').addEventListener('click', () => {
+            const host = document.getElementById('pingHost').value || '8.8.8.8';
+            pingHost(host);
+        });
+
+        async function loadAllData() {
+            await Promise.all([
+                loadNetworkInfo(),
+                loadDNSInfo(),
+                loadSystemInfo(),
+                loadNetworkInterfaces()
+            ]);
+        }
+
+        async function loadNetworkInfo() {
+            try {
+                const networkInfo = await ipcRenderer.invoke('get-network-info');
+                const ipInfoDiv = document.getElementById('ipInfo');
+                
+                let html = '';
+                for (const [interfaceName, info] of Object.entries(networkInfo)) {
+                    html += `
+                        <div class="mb-2 p-2 bg-gray-300 rounded text-gray-600">
+                            <div class="font-bold text-gray-800">${interfaceName}</div>
+                            <div>IP: <span class="font-bold text-gray-800">${info.ip}</span></div>
+                            <div>MAC: <span class="font-bold text-gray-800">${info.mac}</span></div>
+                            <div>Netmask: <span class="font-bold text-gray-800">${info.netmask}</span></div>
+                        </div>
+                    `;
+                }
+                
+                if (html === '') {
+                    html = '<div class="text-red-300">هیچ رابط شبکه‌ای یافت نشد</div>';
+                }
+                
+                ipInfoDiv.innerHTML = html;
+            } catch (error) {
+                document.getElementById('ipInfo').innerHTML = '<div class="text-red-300">خطا در بارگذاری اطلاعات IP</div>';
+            }
+        }
+
+        async function loadDNSInfo() {
+            try {
+                const dnsInfo = await ipcRenderer.invoke('get-dns-info');
+                const dnsInfoDiv = document.getElementById('dnsInfo');
+                
+                if (dnsInfo.error) {
+                    dnsInfoDiv.innerHTML = `<div class="text-red-300">${dnsInfo.error}</div>`;
+                } else {
+                    // Extract relevant DNS info from output
+                    const lines = dnsInfo.output.split('\n');
+                    const serverLine = lines.find(line => line.includes('Server:'));
+                    const addressLine = lines.find(line => line.includes('Address:'));
+                    
+                    let html = '';
+                    if (serverLine) html += `<div>${serverLine.trim()}</div>`;
+                    if (addressLine) html += `<div>${addressLine.trim()}</div>`;
+                    
+                    if (html === '') {
+                        html = '<div class="text-gray-400">اطلاعات DNS در دسترس نیست</div>';
+                    }
+                    
+                    dnsInfoDiv.innerHTML = html;
+                }
+            } catch (error) {
+                document.getElementById('dnsInfo').innerHTML = '<div class="text-red-300">خطا در بارگذاری اطلاعات DNS</div>';
+            }
+        }
+
+        async function pingHost(host) {
+            const pingResultDiv = document.getElementById('pingResult');
+            pingResultDiv.innerHTML = '<div class="animate-pulse text-yellow-300">در حال Ping...</div>';
+            
+            try {
+                const result = await ipcRenderer.invoke('ping-host', host);
+                
+                if (result.error) {
+                    pingResultDiv.innerHTML = `<div class="text-red-300">${result.error}</div>`;
+                } else {
+                    // Extract relevant ping info
+                    const lines = result.output.split('\n');
+                    const statsLine = lines.find(line => line.includes('Packets:') || line.includes('packets'));
+                    const timeLine = lines.find(line => line.includes('time=') || line.includes('time<'));
+                    
+                    let html = `<div class="text-green-300">Ping به ${host}:</div>`;
+                    if (statsLine) html += `<div class="text-xs">${statsLine.trim()}</div>`;
+                    if (timeLine) html += `<div class="text-xs">${timeLine.trim()}</div>`;
+                    
+                    pingResultDiv.innerHTML = html;
+                }
+            } catch (error) {
+                pingResultDiv.innerHTML = '<div class="text-red-300">خطا در اجرای Ping</div>';
+            }
+        }
+
+        async function loadSystemInfo() {
+            try {
+                const systemInfo = await ipcRenderer.invoke('get-system-info');
+                const systemInfoDiv = document.getElementById('systemInfo');
+                
+                const uptimeHours = Math.floor(systemInfo.uptime / 3600);
+                const totalMemoryGB = (systemInfo.totalMemory / (1024 * 1024 * 1024)).toFixed(1);
+                const freeMemoryGB = (systemInfo.freeMemory / (1024 * 1024 * 1024)).toFixed(1);
+                
+                systemInfoDiv.innerHTML = `
+                    <div class="space-y-1">
+                        <div>Hostname: <span class="text-gray-600">${systemInfo.hostname}</span></div>
+                        <div>Platform: <span class="text-gray-600">${systemInfo.platform}</span></div>
+                        <div>Architecture: <span class="text-gray-600">${systemInfo.arch}</span></div>
+                        <div>Uptime: <span class="text-gray-600">${uptimeHours}h</span></div>
+                        <div>Memory: <span class="text-gray-600">${freeMemoryGB}GB / ${totalMemoryGB}GB</span></div>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('systemInfo').innerHTML = '<div class="text-red-300">خطا در بارگذاری اطلاعات سیستم</div>';
+            }
+        }
+
+        async function loadNetworkInterfaces() {
+            try {
+                const networkInfo = await ipcRenderer.invoke('get-network-info');
+                const interfacesDiv = document.getElementById('networkInterfaces');
+                
+                let html = '';
+                let count = 0;
+                for (const [interfaceName, info] of Object.entries(networkInfo)) {
+                    if (count >= 3) break; // Limit to 3 interfaces for space
+                    html += `
+                        <div class="mb-1 p-1 bg-gray-300 rounded text-xs text-gray-600">
+                            <div class="font-semibold text-gray-800">${interfaceName}</div>
+                            <div class="text-gray-600">${info.ip}</div>
+                        </div>
+                    `;
+                    count++;
+                }
+                
+                if (html === '') {
+                    html = '<div class="text-red-300">هیچ رابط شبکه‌ای یافت نشد</div>';
+                }
+                
+                interfacesDiv.innerHTML = html;
+            } catch (error) {
+                document.getElementById('networkInterfaces').innerHTML = '<div class="text-red-300">خطا در بارگذاری رابط‌ها</div>';
+            }
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            loadAllData();
+        }, 30000);
+    </script>
+</body>
+</html>

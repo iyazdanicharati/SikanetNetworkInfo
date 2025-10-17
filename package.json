@@ -1,0 +1,71 @@
+{
+  "name": "iyc_sikanet",
+  "version": "1.0.1000",
+  "description": "Network Detect Simple app (iyc dev)",
+  "main": "index.js",
+  "devDependencies": {
+    "@electron/packager": "^19.0.0",
+    "autoprefixer": "^10.4.21",
+    "cross-env": "^10.1.0",
+    "electron": "^38.3.0",
+    "electron-builder": "^26.0.12",
+    "electron-packager": "^17.1.2",
+    "electron-reload": "^2.0.0-alpha.1",
+    "nodemon": "^3.1.10",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.14"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "cross-env NODE_ENV=development electron .",
+    "dev:watch": "nodemon --watch . --ext js,html,css --exec \"npm run dev\"",
+    "build": "electron-builder",
+    "build:portable": "electron-builder --win portable",
+    "build:installer": "electron-builder --win nsis",
+    "dist": "npm run build:portable && npm run build:installer"
+  },
+  "author": "iyazdani.ir",
+  "license": "MIT",
+  "build": {
+    "appId": "com.iyazdani.sikanet",
+    "productName": "Sikanet - Network Info",
+    "directories": {
+      "output": "dist"
+    },
+    "forceCodeSigning": false,
+    "files": [
+      "index.js",
+      "index.html",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "forceCodeSigning": false,
+      "verifyUpdateCodeSignature": false,
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sikanet Network Info"
+    },
+    "portable": {
+      "artifactName": "Sikanet-Network-Info-Portable.exe"
+    }
+  }
+}
